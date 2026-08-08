@@ -1,0 +1,55 @@
+﻿<Window x:Class="Simon.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:Simon"
+        mc:Ignorable="d"
+        Title="Simon"
+        Height="650" Width="600"
+        Loaded="Window_Loaded"
+        Closing="Window_Closing"
+        Deactivated="Window_Deactivated"
+        KeyDown="Window_KeyDown"
+        KeyUp="Window_KeyUp">
+
+    <Window.Resources>
+        <Style x:Key="RoundedButton3" TargetType="Button">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}"
+                                CornerRadius="3"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                            VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="50"/> <!-- Buttons -->
+            <RowDefinition Height="30"/> <!-- Text -->
+            <RowDefinition Height="*"/> <!-- Canvas area -->
+        </Grid.RowDefinitions>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Grid.Row="0">
+            <Button Content="Start" Margin="0,10,30,10" Width="75" Click="Start_Click" Style="{StaticResource RoundedButton3}"/>
+            <Button Content="Options" Margin="0,10,30,10" Width="75" Click="Settings_Click" Style="{StaticResource RoundedButton3}"/>
+            <Button Content="Info" Margin="0,10,0,10" Width="75" Click="Info_Click" Style="{StaticResource RoundedButton3}"/>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Grid.Row="1">
+            <TextBlock Text="Score: 0" Name="Score" FontSize="20" Margin="0,0,30,0"/>
+            <TextBlock Text="-/-" Name="Sequence" FontSize="20" Margin="0,0,30,0"/>
+            <TextBlock Text="High Score: 0" Name="HighScore" FontSize="20" Margin="0,0,0,0" Foreground="Red"/>
+        </StackPanel>
+        <Canvas Name="canvas" Grid.Row="2" Background="White"
+                MouseDown="canvas_MouseDown"
+                MouseUp="canvas_MouseUp"
+                SizeChanged="canvas_SizeChanged"/>
+    </Grid>
+</Window>
