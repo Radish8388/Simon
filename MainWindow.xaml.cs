@@ -37,6 +37,7 @@ namespace Simon
         int highestLevel = 0;
         int timer1wait = 500;
         int timer2wait = 100;
+        int timer3wait = 1000;
         enum GameState { Idle, ShowingSequence, WaitingForInput, GameOver }
         GameState _state = GameState.Idle;
         int playerInput = -1;
@@ -50,11 +51,11 @@ namespace Simon
             _timer1.Tick += Timer_Tick1;
             _timer2.Interval = TimeSpan.FromMilliseconds(timer2wait);
             _timer2.Tick += Timer_Tick2;
-            _timer3.Interval = TimeSpan.FromMilliseconds(1000);
+            _timer3.Interval = TimeSpan.FromMilliseconds(timer3wait);
             _timer3.Tick += Timer_Tick3;
-            _timer4.Interval = TimeSpan.FromMilliseconds(1000);
+            _timer4.Interval = TimeSpan.FromMilliseconds(timer3wait);
             _timer4.Tick += Timer_Tick4;
-            _timer5.Interval = TimeSpan.FromMilliseconds(1000);
+            _timer5.Interval = TimeSpan.FromMilliseconds(timer3wait);
             _timer5.Tick += Timer_Tick5;
         }
 
@@ -155,7 +156,7 @@ namespace Simon
             }
         }
 
-        private void Start_Click(object sender, RoutedEventArgs e)
+        private async void Start_Click(object sender, RoutedEventArgs e)
         {
             sequence.Clear();
             FirstTimeToPlay = (highestLevel == 0);
@@ -163,7 +164,12 @@ namespace Simon
             currentLevel = 0;
             Score.Text = $"Score: {currentLevel}";
             Sequence.Text = "-/-";
-            PlaySequence(false);
+            if (_state == GameState.ShowingSequence)
+            {
+                AllUp();
+                await Pause(timer3wait);
+            }
+            PlaySequence2(false);
         }
 
         private void Settings_Click(object sender, RoutedEventArgs e)
@@ -397,8 +403,8 @@ namespace Simon
             canvas.Children.Add(blueQuadrant1);
             // end blue quarter cirle
 
-            Debug.WriteLine($"radius = {radius}");
-            Debug.WriteLine($"border = {border}");
+            //Debug.WriteLine($"radius = {radius}");
+            //Debug.WriteLine($"border = {border}");
             double offset = border * 1.5;
 
             // draw green key name
@@ -436,6 +442,7 @@ namespace Simon
 
         private void Timer_Tick1(object? sender, EventArgs e)
         {
+            Debug.WriteLine("Timer_Tick1 called.");
             _timer1.Stop();
             AllUp();
             _timer2.Start();
@@ -443,12 +450,14 @@ namespace Simon
 
         private void Timer_Tick2(object? sender, EventArgs e)
         {
+            Debug.WriteLine("Timer_Tick2 called.");
             _timer2.Stop();
             PlayNextNote();
         }
 
         private void Timer_Tick3(object? sender, EventArgs e)
         {
+            Debug.WriteLine("Timer_Tick3 called.");
             _timer3.Stop();
             AllUp();
             _timer4.Start();
@@ -456,17 +465,19 @@ namespace Simon
 
         private void Timer_Tick4(object? sender, EventArgs e)
         {
+            Debug.WriteLine("Timer_Tick4 called.");
             _timer4.Stop();
             if (_state != GameState.GameOver)
-                PlaySequence(true);
+                PlaySequence1(true);
             else
                 DisplayBanner();
         }
 
         private void Timer_Tick5(object? sender, EventArgs e)
         {
+            Debug.WriteLine("Timer_Tick5 called.");
             _timer5.Stop();
-            PlaySequence(false);
+            PlaySequence1(false);
         }
 
         private async void GreenDown()
@@ -554,14 +565,14 @@ namespace Simon
             }
         }
 
-        private void PlaySequence(bool repeat)
+        private void PlaySequence1(bool repeat)
         {
             Sequence.Text = "-/-";
             if (!repeat)
             {
                 sequence.Add(random.Next(4));
                 SetVariableSpeed(sequence.Count);
-                Debug.WriteLine($"t1={timer1wait}, t2={timer2wait}");
+                //Debug.WriteLine($"t1={timer1wait}, t2={timer2wait}");
             }
             _state = GameState.ShowingSequence;
             sequenceIndex = -1;
@@ -591,9 +602,37 @@ namespace Simon
             }
         }
 
-        private void CheckInput()
+        private async void PlaySequence2(bool repeat)
         {
-            Debug.WriteLine($"Count = {sequence.Count}, Index = {sequenceIndex}");
+            _state = GameState.ShowingSequence;
+            Sequence.Text = "-/-";
+            if (!repeat)
+            {
+                sequence.Add(random.Next(4));
+                SetVariableSpeed(sequence.Count);
+            }
+            for (int i=0; i<sequence.Count; i++)
+            {
+                if (_state != GameState.ShowingSequence) return;
+                switch (sequence[i])
+                {
+                    case 0: GreenDown(); break;
+                    case 1: RedDown(); break;
+                    case 2: YellowDown(); break;
+                    case 3: BlueDown(); break;
+                }
+                await Pause(timer1wait);
+                AllUp();
+                await Pause(timer2wait);
+            }
+            sequenceIndex = 0;
+            Sequence.Text = $"{sequenceIndex}/{sequence.Count}";
+            _state = GameState.WaitingForInput;
+        }
+
+        private async void CheckInput()
+        {
+            //Debug.WriteLine($"Count = {sequence.Count}, Index = {sequenceIndex}");
             if (_state != GameState.WaitingForInput) return;
             if (playerInput == sequence[sequenceIndex])
             {
@@ -610,7 +649,9 @@ namespace Simon
                     currentLevel = sequence.Count;
                     Score.Text = $"Score: {currentLevel}";
                     _state = GameState.ShowingSequence;
-                    _timer5.Start();
+                    //_timer5.Start();
+                    await Pause(timer3wait);
+                    PlaySequence2(false);
                 }
             }
             else
@@ -619,16 +660,32 @@ namespace Simon
                     _state = GameState.GameOver;
                 else
                     _state = GameState.ShowingSequence;
-                PlayErrorSound();
+                PlayErrorSound2();
             }
         }
 
-        private async void PlayErrorSound()
+        private async void PlayErrorSound1()
         {
             AllUp();
             _myKeyboard.ChangeInstrument(56);
             await _myKeyboard.NoteDown(40, _gameOptions.Volume);
             _timer3.Start();
+        }
+
+        private async void PlayErrorSound2()
+        {
+            AllUp();
+            _myKeyboard.ChangeInstrument(56);
+            await _myKeyboard.NoteDown(40, _gameOptions.Volume);
+            await Pause(timer3wait);
+            AllUp();
+            if (_state != GameState.GameOver)
+            {
+                await Pause(timer3wait);
+                PlaySequence1(true);
+            }
+            else
+                DisplayBanner();
         }
 
         private void DisplayBanner()
@@ -670,6 +727,11 @@ namespace Simon
             InfoWindow dialog = new InfoWindow();
             dialog.Owner = this;
             bool? result = dialog.ShowDialog(); // Modal dialog
+        }
+
+        private async Task Pause(int durationMs)
+        {
+            await Task.Delay(durationMs);
         }
     }
 }
